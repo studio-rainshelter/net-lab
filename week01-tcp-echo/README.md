@@ -40,6 +40,16 @@ week08에서 더 깊이 다룬다.
   `SocketException`을 던진다. 이걸 잡지 않으면 서버 전체가 죽는다 — 반드시
   클라이언트별 처리 루프 안에서 try/catch.
 
+- **`Console.In.ReadLineAsync(token)`은 진짜 비동기가 아니다**: `Console.In`은
+  `SyncTextReader`로 감싸져 있어 `ReadLineAsync`가 내부에서 동기 `ReadLine()`을
+  호출한다. 토큰은 시작 전에만 확인되므로, 입력 대기 중 Ctrl+C를 눌러도 Enter
+  전까지 루프가 깨어나지 않는다. 읽기를 `Task.Run`으로 넘기고
+  `Task.WaitAsync(CancellationToken)`으로 기다리는 방향을 검토할 것.
+- **UTF-8 멀티바이트 문자 쪼개짐**: 한글은 UTF-8에서 3바이트다. TCP는 문자 경계도
+  모르기 때문에 한 글자가 두 번의 `ReadAsync`에 나뉘어 올 수 있고, 청크마다
+  `Encoding.UTF8.GetString`을 호출하면 `�`로 깨진다. 상태를 기억하는
+  `System.Text.Decoder`(`Encoding.UTF8.GetDecoder()`)를 연결당 하나 두고 쓸 것.
+
 ## 구현 순서
 
 1. **Server**: `TcpListener(IPAddress.Loopback, port)` 생성 → `Start()`

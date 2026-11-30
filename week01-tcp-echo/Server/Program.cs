@@ -11,6 +11,9 @@ using var cts = new CancellationTokenSource();
 // TODO: TcpListener(IPAddress.Loopback, port)를 생성하고 Start()하세요.
 //       포트는 상수로 두거나 args[0]에서 파싱하세요.
 // var listener = new TcpListener(...);
+//       종료 시 listener.Stop()(또는 .NET 8+에서 using var listener)으로
+//       리스닝 소켓을 반드시 닫으세요. 왜: 닫지 않으면 같은 포트로 곧바로
+//       재시작할 때 "Address already in use"를 만날 수 있습니다(week08 SO_REUSEADDR 예고).
 
 Console.WriteLine("TODO: 서버가 준비되면 여기에 리스닝 주소를 출력하세요.");
 
