@@ -40,6 +40,17 @@ week08에서 더 깊이 다룬다.
   `SocketException`을 던진다. 이걸 잡지 않으면 서버 전체가 죽는다 — 반드시
   클라이언트별 처리 루프 안에서 try/catch.
 
+- **`Console.In.ReadLineAsync(token)`는 취소되지 않는다**: 콘솔 stdin은
+  `SyncTextReader`로 감싸져 있어서 비동기 API도 내부적으로 동기 `ReadLine()`을
+  부른다. 토큰은 호출 시작 시점에만 검사되므로 입력 대기 중 Ctrl+C로는 빠져나올
+  수 없다. `Task.WhenAny`/`WaitAsync(token)`로 취소와 경쟁시켜야 한다.
+- **UTF-8 멀티바이트 분할**: 한글 한 글자(3바이트)가 두 번의 read에 걸쳐
+  쪼개질 수 있다. 조각마다 `Encoding.UTF8.GetString`을 하면 깨지므로 상태를
+  기억하는 `Decoder`(`Encoding.UTF8.GetDecoder()`)를 재사용해야 한다.
+- **`using var cts` + `CancelKeyPress`**: 프로그램이 끝나 `cts`가 Dispose된 뒤
+  Ctrl+C가 들어오면 핸들러의 `Cancel()`이 `ObjectDisposedException`을 던질 수
+  있다. 종료 직전에 핸들러 구독을 해제하거나 예외를 무시하도록 하자.
+
 ## 구현 순서
 
 1. **Server**: `TcpListener(IPAddress.Loopback, port)` 생성 → `Start()`
