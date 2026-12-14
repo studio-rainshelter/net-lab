@@ -16,6 +16,21 @@ using var cts = new CancellationTokenSource();
 //       UTF8로 인코딩한 뒤 개행을 붙여 stream.WriteAsync(...)로 전송하세요.
 //       힌트: 동기 Console.ReadLine()은 취소 토큰을 받지 않으므로 이 규칙에서
 //       금지된 블로킹 호출입니다.
+//
+//       함정(직접 확인해 볼 것): Console.In은 내부적으로 SyncTextReader이고,
+//       그 ReadLineAsync(CancellationToken)는 "호출 시점에 이미 취소됐는지"만
+//       확인한 뒤 동기 ReadLine()을 그대로 호출합니다. 즉 입력 대기 중에
+//       Ctrl+C를 눌러도 Enter를 칠 때까지 반환되지 않고, 호출한 스레드도
+//       막힙니다. 해결 방향: 입력 대기를 스레드 풀로 밀어내고
+//       Task.WaitAsync(CancellationToken)로 "기다림"만 취소 가능하게 만드세요.
+//       (힌트: Task.Run(...) + .WaitAsync(token))
+//
+//       또 하나: 서버가 먼저 연결을 끊으면 ReceiveLoopAsync는 끝나지만
+//       메인 루프는 여전히 stdin을 기다립니다. 수신 루프 종료 시 cts.Cancel()을
+//       호출하는 식으로 두 루프의 수명을 묶는 방법을 고민해 보세요.
+//
+//       Encoding.UTF8을 쓰려면 파일 상단에 using System.Text;가 필요합니다
+//       (ImplicitUsings에 포함되지 않음).
 
 static async Task ReceiveLoopAsync(NetworkStream stream, CancellationToken token)
 {

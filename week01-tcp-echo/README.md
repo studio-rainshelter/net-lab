@@ -40,6 +40,13 @@ week08에서 더 깊이 다룬다.
   `SocketException`을 던진다. 이걸 잡지 않으면 서버 전체가 죽는다 — 반드시
   클라이언트별 처리 루프 안에서 try/catch.
 
+- **`Console.In.ReadLineAsync(token)`은 사실 비동기가 아니다**: `Console.In`은
+  `SyncTextReader`이고, 그 구현은 토큰이 *이미* 취소됐는지만 보고 곧바로 동기
+  `ReadLine()`을 호출한다
+  ([소스](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Console/src/System/IO/SyncTextReader.cs)).
+  그래서 입력 대기 중 Ctrl+C로는 깨어나지 않는다. 입력 대기를 스레드 풀로 보내고
+  `Task.WaitAsync(CancellationToken)`로 "기다림"만 취소하는 방식을 검토할 것.
+
 ## 구현 순서
 
 1. **Server**: `TcpListener(IPAddress.Loopback, port)` 생성 → `Start()`

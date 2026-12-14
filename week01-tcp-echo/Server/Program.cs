@@ -31,15 +31,21 @@ static async Task HandleClientAsync(TcpClient client, CancellationToken token)
     // TODO: using으로 client를 감싸 스코프를 벗어나면 자동으로 Dispose되게 하세요.
     // await using var stream = client.GetStream();
 
-    // TODO: Memory<byte> 버퍼(예: new byte[1024])를 하나 할당해 루프 밖에서
-    //       재사용하세요. 매 반복마다 새 byte[]를 만들면 불필요한 GC 압박이
-    //       생깁니다 — 이번 주 규칙(Span<T>/Memory<T> 우선)의 이유이기도 합니다.
+    // TODO: Memory<byte> 버퍼를 하나 할당해 루프 밖에서 재사용하세요.
+    //       예: Memory<byte> buffer = new byte[1024];
+    //       매 반복마다 새 byte[]를 만들면 불필요한 GC 압박이 생깁니다
+    //       — 이번 주 규칙(Span<T>/Memory<T> 우선)의 이유이기도 합니다.
 
     // TODO: while (true) 루프:
     //   1) int n = await stream.ReadAsync(buffer, token);
+    //      (ValueTask<int> ReadAsync(Memory<byte>, CancellationToken) 오버로드)
     //   2) n == 0이면 상대방이 정상 종료(FIN)한 것이므로 break;
-    //   3) 받은 만큼만(buffer.AsMemory(0, n)) 그대로
-    //      await stream.WriteAsync(buffer.AsMemory(0, n), token)로 에코
+    //   3) 받은 만큼만 슬라이스해서 그대로 에코:
+    //      await stream.WriteAsync(buffer[..n], token)
+    //      주의: buffer가 Memory<byte>라면 AsMemory(0, n)는 없습니다 —
+    //      범위 인덱서 buffer[..n] 또는 buffer.Slice(0, n)을 쓰세요.
+    //      (AsMemory는 byte[]에 대한 확장 메서드입니다.)
+    //      왜 n만큼만: 버퍼의 나머지는 이전 반복의 쓰레기 데이터입니다.
     //
     //   왜 n == 0을 확인해야 하는가: TCP는 스트림이라 ReadAsync가 요청한
     //   만큼 채워준다는 보장이 없고, 0은 "더 이상 데이터 없음(연결 종료)"을
